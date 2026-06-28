@@ -1,0 +1,71 @@
+# gennex — Apache config for shared-hosting deployment.
+#
+# Drop the build's `dist/` contents alongside `api/` and `data/` into
+# the target directory (e.g. /public_html/gennex/). This file lives
+# at the root of that directory.
+
+# ---------------------------------------------------------------------
+# PHP upload limits — match the photo / GEDCOM caps in api/config.php.
+# Hostings vary on whether this can be overridden via .htaccess; if
+# yours rejects it, ask your provider OR edit php.ini directly.
+# ---------------------------------------------------------------------
+php_value upload_max_filesize 50M
+php_value post_max_size       60M
+php_value memory_limit        128M
+php_value max_execution_time  60
+
+# ---------------------------------------------------------------------
+# Block direct HTTP access to backend internals.
+#   - config.php holds plaintext credentials
+#   - underscore-prefixed PHP files (_uuid.php, _store.php, etc.) are
+#     library code, never meant to be called directly
+#   - .json under /data must never be served over HTTP — Apache would
+#     happily stream family.json otherwise, leaking every person.
+# ---------------------------------------------------------------------
+<Files "config.php">
+    Order Deny,Allow
+    Deny from all
+</Files>
+<Files "_*.php">
+    Order Deny,Allow
+    Deny from all
+</Files>
+<FilesMatch "\.(json|bak\.json|lock|tmp)$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
+
+# ---------------------------------------------------------------------
+# SPA fallback — every URL that's NOT an existing file and NOT
+# something under /api/ rewrites to /index.html so React Router can
+# resolve it client-side. /api/* gets served by Apache + mod_php
+# natively.
+# ---------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Don't rewrite API requests — let PHP handle them.
+    RewriteCond %{REQUEST_URI} ^.*/api/ [OR]
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Everything else → index.html (the SPA entry).
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+# ---------------------------------------------------------------------
+# Cache headers — long-lived for hashed Vite asset filenames, no
+# cache for index.html so an updated build is picked up immediately.
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css|woff2?|ttf|svg|png|jpg|jpeg|gif|webp|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "^index\.html$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# Disable directory listing in /data and elsewhere — defence in depth.
+Options -Indexes

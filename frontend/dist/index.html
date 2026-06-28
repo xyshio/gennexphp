@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>gennex — family tree</title>
+    <!-- Apply persisted theme BEFORE first paint to avoid light→dark flash -->
+    <script>
+      try {
+        var t = localStorage.getItem("gennex.theme");
+        if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-Dpkn4Vy1.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DPZ9E0ao.css">
+  </head>
+  <body class="min-h-screen bg-ink-bg text-ink-text antialiased">
+    <div id="root"></div>
+  </body>
+</html>
